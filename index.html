@@ -98,7 +98,7 @@ label.chkl{display:inline-flex;gap:8px;align-items:center}
  .sound{grid-template-columns:1fr 1fr}.sound>:first-child{grid-column:1/-1}.cardhead .end{margin-left:0}
  .face{padding:16px 0}.titleline{padding-bottom:10px}
  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.f input[type=number],.f input[type=time]{width:100%}.cardhead .name{flex:1;min-width:110px;width:auto}
- .controls{display:grid;grid-template-columns:1fr 1fr;margin-top:16px}.controls button{padding:8px 6px}#skip{grid-column:1/-1;grid-row:1}
+ .controls{display:grid;grid-template-columns:1fr 1fr;margin-top:16px}.controls button{padding:8px 6px}#skip{grid-column:1/-1;grid-row:1}#pause:not([hidden])~#stop{grid-column:1/-1}
  nav [role=tab]{padding:8px 9px}nav .gap{display:none}#theme{margin-left:auto;padding:8px}#list li{min-height:44px;align-items:center}}
 button,input:not([type=checkbox]):not([type=radio]),select{min-height:44px;font-size:16px}
 dialog{border:2px solid var(--ink);background:var(--sheet);color:var(--ink);padding:22px;width:min(400px,calc(100vw - 32px))}dialog::backdrop{background:#0008}
@@ -143,7 +143,7 @@ dialog input{width:100%;margin-top:12px}dialog .row{justify-content:flex-end;mar
     <div class="row"><button class="main" id="start">시험 시작</button><button id="test">소리 미리 듣기</button></div>
    </div>
    <div class="controls row" id="controls" hidden>
-    <button id="pause">일시정지</button><button id="skip">다음 타종으로 건너뛰기</button>
+    <button id="pause">일시정지</button><button id="mute">소리 끄기</button><button id="skip">다음 타종으로 건너뛰기</button>
     <button id="hideleft">남은 시간 가리기</button><button id="full">크게 보기</button><button id="stop">끝내기</button>
    </div>
   </section>
@@ -245,9 +245,9 @@ const hm=m=>{m=((m%1440)+1440)%1440;return p2(m/60|0)+':'+p2(m%60)};
 const parseHM=s=>{const a=s.split(':');return a.length>1?+a[0]*60+ +a[1]:NaN};
 const msDay=d=>d.getHours()*36e5+d.getMinutes()*MIN+d.getSeconds()*1000+d.getMilliseconds();
 /* 확인·입력 창: 취소하면 null */
-function ask(msg,{value,ok='확인',only}={}){return new Promise(res=>{const d=$('#dlg'),i=$('#dlgin'),inp=value!==undefined;
+function ask(msg,{value,ok='확인',no,only,onok}={}){return new Promise(res=>{const d=$('#dlg'),i=$('#dlgin'),inp=value!==undefined;
  $('#dlgmsg').textContent=msg;i.hidden=!inp;i.value=value||'';$('#dlgok').textContent=ok;$('#dlgno').hidden=!!only;d.returnValue='';
- $('#dlgok').value='ok';$('#dlgno').onclick=()=>d.close('');d.onclose=()=>res(d.returnValue==='ok'?(inp?i.value:true):null);d.showModal();if(inp)i.select()})}
+ $('#dlgok').value='ok';$('#dlgno').textContent=no||'취소';$('#dlgno').onclick=()=>d.close(no?'no':'');$('#dlgok').onclick=onok||null;d.onclose=()=>res(d.returnValue==='ok'?(inp?i.value:true):d.returnValue==='no'?false:null);d.showModal();if(inp)i.select();else if(no)$('#dlgok').focus()})}
 function notice(m){$('#notice').hidden=!m;$('#notice span').textContent=m||''}
 let uid=0;const newId=()=>'p'+Date.now().toString(36)+(uid++);
 
@@ -369,10 +369,17 @@ function play(type,at){ // at: 오디오 시계 기준 초
 }
 function kill(h){h.nodes.forEach(n=>{try{n.stop()}catch{}});h.out.disconnect();h.vout?.disconnect()}
 function cancelFuture(all){const v=vnow();for(const[k,q]of queue)if(all||q.t>v){kill(q.h);queue.delete(k)}}
+const soundOn=()=>!run.mute&&ctx?.state==='running';
+function unlock(){audioOn();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{}} // 아이폰은 첫 소리가 터치에서 시작돼야 함
+function setMute(m){
+ const v=vnow();run.mute=m;store.set('run',run);
+ if(m){for(const[k,q]of queue){kill(q.h);q.t>v?queue.delete(k):q.h.spoken=true}window.speechSynthesis?.cancel()}else{cancelFuture();unlock()}
+ tick()}
 function schedule(v){
- if(!ctx||ctx.state!=='running'||!pianoDone||!voiceDone||run.pausedAt)return;
+ if(run.pausedAt||!run.mute&&(!ctx||ctx.state!=='running'||!pianoDone||!voiceDone))return;
  for(const e of events){
   if(!e.ring||e.t<v-1500||e.t>v+90000)continue;
+  if(run.mute){if(!queue.has(e.key))queue.set(e.key,{t:e.t,h:{out:{disconnect(){}},nodes:[],at:0,len:LEN[opt.sound[e.type].s]||0,spoken:true}});continue} // 소리를 껐을 때는 문구만 표시
   const at=ctx.currentTime+Math.max(0,(e.t-v)/1000),q=queue.get(e.key);
   if(q){ // 절전 등으로 시계가 어긋나면 다시 예약
    if(e.t>v+300&&Math.abs(q.h.at-at)>.15){kill(q.h);queue.delete(e.key)}else continue}
@@ -419,10 +426,10 @@ async function keepAwake(){if(!run||document.hidden)return;try{if(lock&&!lock.re
 document.addEventListener('visibilitychange',()=>{keepAwake();tick()});
 const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
 function setupFrom(){return val('mode')==='real'?'all':val('from')}
-function startRun(){
- audioOn();hush();try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch{} // 아이폰은 첫 음성이 터치에서 시작돼야 함
+function startRun(mute){
+ $('#cap').textContent='';clearTimeout(capTimer);
  const real=val('mode')==='real',now=Date.now();
- run={mode:real?'real':'now',ids:setup.scope,from:setupFrom(),t0:now,v0:real?msDay(new Date(now)):(events[0].t-5000),pausedAt:0};
+ run={mode:real?'real':'now',ids:setup.scope,from:setupFrom(),t0:now,v0:real?msDay(new Date(now)):(events[0].t-5000),pausedAt:0,mute};
  lastV=0;store.set('run',run);spoken.clear();cancelFuture(true);rebuild();keepAwake();scrollTo(0,0);
 }
 function stopRun(){run=null;store.set('run',null);cancelFuture(true);hush();lock?.release?.().catch(()=>{});lock=null;
@@ -458,7 +465,7 @@ function tick(){
  hands.h.setAttribute('transform',`rotate(${s/120} 100 100)`);hands.m.setAttribute('transform',`rotate(${s/10} 100 100)`);hands.s.setAttribute('transform',`rotate(${Math.floor(s)*6} 100 100)`);
  $('#setup').hidden=!!run;$('#controls').hidden=!run;
  $('#fromset').hidden=val('mode')==='real';
- $('#sound-warn').hidden=!(run&&(!ctx||ctx.state!=='running'));
+ $('#sound-warn').hidden=!(run&&!run.mute&&!soundOn());if(run)T('#mute',soundOn()?'소리 끄기':'소리 켜기');
  const last=events.at(-1);
  $('#stage').classList.remove('warned');
  if(!run){
@@ -577,7 +584,9 @@ $('#vol').oninput=e=>{opt.vol=+e.target.value;$('#volout').textContent=opt.vol+'
 /* ---------- 버튼 ---------- */
 document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[role=tab]').forEach(x=>{const on=x===b;x.setAttribute('aria-selected',on);$('#tab-'+x.dataset.tab).hidden=!on});if(b.dataset.tab==='timer')listNext=-2,tick()});
 $('#setup').addEventListener('change',e=>{if(e.target.name==='scope')setup.scope=e.target.value;const id=e.target.value,n=e.target.name;rebuild();if(n==='scope')document.querySelector(`input[name=scope][value="${CSS.escape(id)}"]`)?.focus()});
-$('#start').onclick=()=>{clearTimeout(previewT);if(previewH)kill(previewH);previewH=null;startRun()};
+$('#start').onclick=async()=>{clearTimeout(previewT);if(previewH)kill(previewH);previewH=null;hush();
+ const on=await ask('종소리와 안내방송을 켤까요? 시험 중에도 버튼으로 켜고 끌 수 있습니다.',{ok:'소리 켜고 시작',no:'소리 없이 시작',onok:unlock});if(on===null||run)return;startRun(!on)};
+$('#mute').onclick=()=>setMute(soundOn());
 $('#voice').onchange=e=>{opt.voice=e.target.value;saveAll();cancelFuture();drawVoices();if(ctx)voiceReady=loadVoice();preview('ready')};
 $('#rate').onchange=e=>{opt.rate=+e.target.value;saveAll();preview('warn')};
 $('#resettxt').onclick=async()=>{if(!await ask('방송 문구를 모두 처음 문구로 되돌릴까요?'))return;for(const k in defSound)opt.sound[k].txt=defSound[k].txt;saveAll();drawSounds()};
