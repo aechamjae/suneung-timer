@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2028 수능 모의고사 타이머</title>
+<title>쪼찌타이머</title>
 <meta name="claude:search" content="2028학년도 수능 시간표에 맞춰 예비령, 준비령, 본령, 종료령이 울리는 모의고사 타이머. 시험지 모양 화면에 아날로그 시계와 남은 시간, OMR 진행 표시가 나온다. 과목별 연습, 시간표 조정, 종소리 변경이 가능한 수능 시계이자 타종 앱.">
 <meta name="theme-color" content="#f5f7f7">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="수능타이머">
+<meta name="apple-mobile-web-app-title" content="쪼찌타이머">
 <style>
 :root{--paper:#f5f7f7;--sheet:#fff;--ink:#15181b;--soft:#5c656c;--line:#cdd4d7;--omr:#c22f5b;--omr-soft:#f8e6ec;color-scheme:light;
  --serif:"Noto Serif KR","Nanum Myeongjo",Batang,"AppleMyungjo",serif;--sans:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
@@ -476,7 +476,7 @@ function tick(){
   drawEnd(one&&p);markList(-1);
   const over=val('mode')==='real'&&last&&v>=last.t;
   T('#setupnote',val('mode')==='now'?'시험장 시계가 시작 지점의 시각으로 맞춰지고, 5초 뒤 첫 순서가 시작됩니다.':over?'오늘 시간표의 마지막 시각이 이미 지났습니다. 지금 바로 시작을 고르거나 시간표를 조정하세요.':'기기 시계의 실제 시각에 맞춰 종이 울립니다. 이미 지난 순서는 건너뜁니다.');
-  $('#start').disabled=!last||over;document.title='2028 수능 모의고사 타이머';return}
+  $('#start').disabled=!last||over;document.title='쪼찌타이머';return}
  if(lastV&&v-lastV>5000&&!run.pausedAt){const m=events.filter(e=>e.ring&&e.t>lastV&&e.t<v-1500&&!queue.has(e.key));if(m.length)notice(`화면이 꺼지거나 앱이 멈춘 동안 종 ${m.length}개가 지나갔습니다. 마지막: ${hm(m.at(-1).t/MIN)} ${m.at(-1).label}`)}
  lastV=v;schedule(v);
  const ni=events.findIndex(e=>e.t>v);markList(ni);
