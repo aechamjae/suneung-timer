@@ -46,16 +46,14 @@ nav .gap{flex:1}
 .period{justify-self:start;border:2px solid var(--ink);border-radius:99px;padding:3px 16px;font-family:var(--serif);font-weight:700;white-space:nowrap}
 .subject{font:700 clamp(28px,4.4vw,52px)/1.2 var(--serif);text-align:center;margin:0;overflow-wrap:anywhere}
 .qty{justify-self:end;color:var(--soft)}
-.face{display:grid;grid-template-columns:minmax(170px,260px) minmax(0,1fr);gap:36px;align-items:center;padding:28px 0 24px}
-#analog{width:100%;display:block}
+.face{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;padding:28px 0 24px}
+#analog{width:100%;max-width:min(460px,72vh);margin:auto;display:block}
 #status{font-weight:700;font-size:19px}
-.readout{container-type:inline-size;min-width:0}#omr:empty,#cap:empty{display:none}#cap{background:var(--omr-soft);padding:12px 16px;margin-bottom:18px;font-size:17px}.say{grid-column:1/-1;display:grid;gap:4px;font-size:14px}textarea{font:16px/1.5 var(--sans);color:inherit;background:var(--sheet);border:1px solid var(--line);border-radius:5px;padding:8px;width:100%;resize:vertical}.extra .xs{flex-basis:100%}#big{font-size:min(19.5cqw,200px);line-height:1.1;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.readout{container-type:inline-size;min-width:0}#cap:empty{display:none}#cap{background:var(--omr-soft);padding:12px 16px;margin-bottom:18px;font-size:17px}.say{grid-column:1/-1;display:grid;gap:4px;font-size:14px}textarea{font:16px/1.5 var(--sans);color:inherit;background:var(--sheet);border:1px solid var(--line);border-radius:5px;padding:8px;width:100%;resize:vertical}.extra .xs{flex-basis:100%}#big{font-size:min(19.5cqw,200px);line-height:1.1;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
 #biglabel{color:var(--soft)}
 .warned #big,.warned #status{color:var(--omr)}
 #next{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-#omr{display:grid;grid-template-columns:repeat(20,1fr);gap:7px 5px;border-top:1px solid var(--line);padding-top:18px}
-#omr span{border:1.5px solid var(--omr);color:var(--omr);border-radius:99px;font-size:11px;line-height:20px;height:23px;text-align:center;max-width:34px;width:100%;justify-self:center}
-#omr span.on{background:var(--ink);border-color:var(--ink);color:var(--ink)}
+#endat{margin-top:4px}#endat:empty{display:none}#endat::before{content:"";display:inline-block;width:.65em;height:.65em;border-radius:50%;background:var(--omr);margin-right:.45em}
 .controls{margin-top:22px}
 .setup{border-top:1px solid var(--line);padding-top:18px;margin-top:4px;display:grid;gap:14px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
@@ -74,7 +72,7 @@ aside h2{font-size:17px;margin-bottom:8px}
 body.focus nav,body.focus aside,body.focus .sheet-top{display:none}
 body.focus .timer{grid-template-columns:1fr}
 body.focus .wrap{max-width:none;min-height:100vh;padding:20px;display:grid;align-items:center}
-body.hide-left #big,body.hide-left #biglabel,body.hide-left #omr{visibility:hidden}
+body.hide-left #big,body.hide-left #biglabel{visibility:hidden}
 
 /* 시간표 조정 */
 .panel{display:grid;gap:14px}
@@ -96,9 +94,9 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--soft);font-size:14px}
 label.chkl{display:inline-flex;gap:8px;align-items:center}
 @media(max-width:900px){.timer{grid-template-columns:minmax(0,1fr)}#list{max-height:360px}}
 @media(max-width:620px){.wrap{padding:10px 10px 32px}.sheet{padding:16px 14px}.titleline{grid-template-columns:1fr 1fr}.subject{grid-column:1/-1;grid-row:2}
- .face{grid-template-columns:1fr;gap:16px;text-align:center}#analog{max-width:180px;margin:auto}#omr{grid-template-columns:repeat(10,1fr)}
+ .face{grid-template-columns:1fr;gap:16px;text-align:center}#analog{max-width:320px;margin:auto}
  .sound{grid-template-columns:1fr 1fr}.sound>:first-child{grid-column:1/-1}.cardhead .end{margin-left:0}
- .face{grid-template-columns:104px minmax(0,1fr);text-align:left;gap:14px;padding:16px 0}#analog{max-width:none}.titleline{padding-bottom:10px}#status{font-size:16px}#omr{gap:5px;padding-top:12px}#omr span{height:20px;line-height:17px}
+ .face{padding:16px 0}.titleline{padding-bottom:10px}
  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.f input[type=number],.f input[type=time]{width:100%}.cardhead .name{flex:1;min-width:110px;width:auto}
  .controls{display:grid;grid-template-columns:1fr 1fr;margin-top:16px}.controls button{padding:8px 6px}#skip{grid-column:1/-1;grid-row:1}
  nav [role=tab]{padding:8px 9px}nav .gap{display:none}#theme{margin-left:auto;padding:8px}#list li{min-height:44px;align-items:center}}
@@ -129,10 +127,9 @@ dialog input{width:100%;margin-top:12px}dialog .row{justify-content:flex-end;mar
    <div class="titleline"><span class="period" id="period"></span><h1 class="subject" id="subject"></h1><span class="qty" id="qty"></span></div>
    <div class="face">
     <svg id="analog" viewBox="0 0 200 200" role="img" aria-label="시험장 시계"></svg>
-    <div class="readout"><p id="status"></p><p id="biglabel"></p><div id="big"></div><p id="next"></p></div>
+    <div class="readout"><p id="status"></p><p id="biglabel"></p><div id="big"></div><p id="endat"></p><p id="next"></p></div>
    </div>
    <p id="cap" aria-live="polite"></p>
-   <div id="omr" aria-hidden="true"></div>
    <div class="setup" id="setup">
     <fieldset><legend>볼 과목</legend><div class="row" id="scope"></div></fieldset>
     <fieldset><legend>시작 방식</legend><div class="row">
@@ -316,7 +313,7 @@ function rebuild(){
  if(!run&&setup.scope!=='all'&&!sched.some(p=>p.id===setup.scope))setup.scope='all';
  const r=run?build(run.ids,run.from):build(setup.scope,setupFrom());
  periods=r.ps;events=r.ev;
- cancelFuture();drawList();drawScope();omrKey='';tick();
+ cancelFuture();drawList();drawScope();tick();
 }
 
 /* ---------- 소리 ---------- */
@@ -437,15 +434,16 @@ const NS='http://www.w3.org/2000/svg',hands={};
  mk('circle',{cx:100,cy:100,r:96,fill:'none',stroke:'var(--ink)','stroke-width':4});
  for(let i=0;i<60;i++)mk('line',{x1:100,y1:9,x2:100,y2:i%5?13:18,stroke:'var(--ink)','stroke-width':i%5?1:2.5,transform:`rotate(${i*6} 100 100)`});
  for(let i=1;i<13;i++){const a=i*Math.PI/6;mk('text',{x:100+70*Math.sin(a),y:100-70*Math.cos(a)+6,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'var(--ink)'},i)}
+ hands.end=mk('circle',{cx:100,cy:13,r:5.5,fill:'var(--omr)',stroke:'var(--sheet)','stroke-width':1.5,visibility:'hidden'});
  hands.h=mk('line',{x1:100,y1:108,x2:100,y2:54,stroke:'var(--ink)','stroke-width':6,'stroke-linecap':'round'});
  hands.m=mk('line',{x1:100,y1:110,x2:100,y2:28,stroke:'var(--ink)','stroke-width':4,'stroke-linecap':'round'});
  hands.s=mk('line',{x1:100,y1:118,x2:100,y2:22,stroke:'var(--omr)','stroke-width':1.6});
  mk('circle',{cx:100,cy:100,r:4.5,fill:'var(--omr)'})})();
 const dur=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=s/3600|0;return(h?h+':'+p2((s/60|0)%60):p2(s/60|0))+':'+p2(s%60)};
 const T=(s,v)=>{const e=$(s);if(e.textContent!==v)e.textContent=v};
-let lastV=0,omrKey='',listNext=-2;
-function drawOmr(n,on){const k=n+'/'+on;if(k===omrKey)return;omrKey=k;
- $('#omr').innerHTML=Array.from({length:n},(_,i)=>`<span class="${i<on?'on':''}">${(i+1)%10||(i+1)}</span>`).join('')}
+let lastV=0,listNext=-2;
+// 종료 시각에 분침이 닿을 자리에 점 표시
+function drawEnd(p){const m=p?p.start+p.dur:0;hands.end.setAttribute('visibility',p?'visible':'hidden');hands.end.setAttribute('transform',`rotate(${m%60*6} 100 100)`);T('#endat',p?hm(m)+' 종료':'')}
 function drawList(){
  $('#list').innerHTML=events.map(e=>`<li><span>${hm(e.t/MIN)}</span><span>${esc(e.label)}${e.ring?'':'<small>타종 없음</small>'}</span></li>`).join('')||'<li><span></span><span>사용 중인 과목이 없습니다.</span></li>';
  listNext=-2}
@@ -468,7 +466,7 @@ function tick(){
   T('#period',one&&p?p.label:'전 교시');T('#subject',one&&p?p.name+' 영역':'전 과목');T('#qty',one&&p&&p.q?p.q+'문항':'');
   T('#status','시작 전');T('#biglabel','현재 시각');const d=new Date();T('#big',p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()));
   T('#next',events.length?`${hm(events[0].t/MIN)} ${events[0].label}부터 ${hm(last.t/MIN)} ${last.label}까지`:'시간표 조정에서 과목을 켜 주세요.');
-  drawOmr(one&&p?p.dur:0,0);markList(-1);
+  drawEnd(one&&p);markList(-1);
   const over=val('mode')==='real'&&last&&v>=last.t;
   T('#setupnote',val('mode')==='now'?'시험장 시계가 시작 지점의 시각으로 맞춰지고, 5초 뒤 첫 순서가 시작됩니다.':over?'오늘 시간표의 마지막 시각이 이미 지났습니다. 지금 바로 시작을 고르거나 시간표를 조정하세요.':'기기 시계의 실제 시각에 맞춰 종이 울립니다. 이미 지난 순서는 건너뜁니다.');
   $('#start').disabled=!last||over;document.title='2028 수능 모의고사 타이머';return}
@@ -483,12 +481,11 @@ function tick(){
  T('#period',p.label);T('#subject',p.name+' 영역');T('#qty',p.q?p.q+'문항':'');
  let st,lab,ms;
  if(cur){ms=(p.start+p.dur)*MIN-v;st='시험 중';lab='종료까지 남은 시간';
-  if(p.warn&&ms<=p.warn*MIN){$('#stage').classList.add('warned');st='시험 종료 전, 답안지 마킹을 확인하세요'}
-  drawOmr(p.dur,Math.floor((v-p.start*MIN)/MIN))}
+  if(p.warn&&ms<=p.warn*MIN){$('#stage').classList.add('warned');st='시험 종료 전, 답안지 마킹을 확인하세요'}}
  else if(nx){ms=p.start*MIN-v;lab='시험 시작까지';const i=periods.indexOf(p),g=i?p.start-periods[i-1].start-periods[i-1].dur:0;
-  st=p.ready&&ms<=p.ready*MIN?'문제지 배부, 펴지 말고 대기하세요':p.pre&&ms<=p.pre*MIN?'답안지 배부, 인적 사항을 적으세요':!i?'입실 및 시험 준비':g>=45?'점심시간':p.label===periods[i-1].label?'문답지 회수 및 배부':'쉬는 시간';
-  drawOmr(p.dur,0)}
- else{ms=0;st='모든 시험이 끝났습니다';lab='수고하셨습니다';drawOmr(p.dur,p.dur)}
+  st=p.ready&&ms<=p.ready*MIN?'문제지 배부, 펴지 말고 대기하세요':p.pre&&ms<=p.pre*MIN?'답안지 배부, 인적 사항을 적으세요':!i?'입실 및 시험 준비':g>=45?'점심시간':p.label===periods[i-1].label?'문답지 회수 및 배부':'쉬는 시간'}
+ else{ms=0;st='모든 시험이 끝났습니다';lab='수고하셨습니다'}
+ drawEnd((cur||nx)&&p);
  T('#status',run.pausedAt?'일시정지됨':st);T('#biglabel',lab);T('#big',dur(ms));
  T('#next',ni<0?'남은 타종이 없습니다.':`다음 ${hm(events[ni].t/MIN)} ${events[ni].label}`);
  document.title=(ni<0?'종료':dur(ms))+' '+p.name;
