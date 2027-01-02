@@ -104,11 +104,6 @@ button,input:not([type=checkbox]):not([type=radio]),select{min-height:44px;font-
 dialog{border:2px solid var(--ink);background:var(--sheet);color:var(--ink);padding:22px;width:min(400px,calc(100vw - 32px))}dialog::backdrop{background:#0008}
 dialog input{width:100%;margin-top:12px}dialog .row{justify-content:flex-end;margin-top:18px}
 #notice{background:var(--omr-soft);padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between}
-/* 종이 울릴 때 점멸: 1초에 한 번으로 느리게 */
-#flash{position:fixed;inset:0;z-index:50;pointer-events:none;background:var(--omr);opacity:0}
-#flash.on{animation:flash 1s ease-in-out 6}
-@keyframes flash{50%{opacity:.3}}
-@media(prefers-reduced-motion:reduce){#flash.on{animation:flash-still 6s linear}@keyframes flash-still{0%,95%{opacity:.18}}}
 </style>
 </head>
 <body>
@@ -170,7 +165,6 @@ dialog input{width:100%;margin-top:12px}dialog .row{justify-content:flex-end;mar
 <main id="tab-sound" class="panel" hidden>
  <div><h2>종소리와 안내방송</h2><p class="note">종이 울린 뒤 안내방송이 이어집니다. 실제 수능 음원이 아니며, 가지고 있는 음원 파일을 종류별로 넣을 수 있습니다.</p></div>
  <label class="chkl">음량 <input type="range" id="vol" min="0" max="100"><output id="volout"></output></label>
- <label class="chkl"><input type="checkbox" id="flashopt">종이 울릴 때 화면도 점멸 (소리를 꺼도 작동)</label>
  <div class="row"><label class="chkl">방송 목소리 <select id="voice"></select></label><label class="chkl">빠르기 <select id="rate"><option value=".8">느리게</option><option value=".95">보통</option><option value="1.15">빠르게</option></select></label><button id="resettxt">방송 문구 처음으로</button></div>
  <p class="err" id="novoice" hidden>이 기기에서 한국어 음성을 찾지 못했습니다. 안내방송은 화면 글자로만 나올 수 있습니다.</p>
  <p class="note">문구의 {교시}, {과목}, {분}, {알림}은 방송할 때 알맞은 말로 바뀝니다.</p>
@@ -180,7 +174,6 @@ dialog input{width:100%;margin-top:12px}dialog .row{justify-content:flex-end;mar
 </main>
 </div>
 
-<div id="flash" aria-hidden="true"></div>
 <dialog id="dlg"><form method="dialog"><p id="dlgmsg"></p><input id="dlgin" maxlength="24" aria-label="이름"><div class="row"><button type="button" id="dlgno">취소</button><button class="main" id="dlgok">확인</button></div></form></dialog>
 <script>
 /* Salamander Grand Piano V3, Alexander Holm, CC BY 3.0 (앞 6초만 사용). 키는 MIDI 음높이 */
@@ -285,7 +278,7 @@ const OLDTXT=['{교시} {과목} 영역 예비령입니다. 수험생은 답안�
 const SAY=Object.fromEntries(default2028().flatMap(p=>p.extras).map(x=>[x.label,x.say]));
 for(const p of sched)for(const x of p.extras)if(x.say===undefined||OLDTXT.includes(x.say))x.say=SAY[x.label]||'';
 let presets=store.get('presets',{});
-let opt={cascade:true,flash:true,vol:80,rate:.95,voice:'f',theme:null,sound:defSound,...store.get('opt',{})};
+let opt={cascade:true,vol:80,rate:.95,voice:'f',theme:null,sound:defSound,...store.get('opt',{})};
 for(const k in defSound){const o=opt.sound[k]||{};opt.sound[k]={...defSound[k],...(opt.sv>=2||o.s==='custom'?o:{})};if(OLDTXT.includes(opt.sound[k].txt))opt.sound[k].txt=defSound[k].txt}if(!opt.voice)opt.voice='f';opt.sv=3;
 let run=store.get('run',null); // {mode,ids,from,t0,v0,pausedAt}
 let setup={scope:'all'};
@@ -426,16 +419,6 @@ const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('csat-timer',1);r.onup
 async function dbDo(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('f',mode),r=fn(t.objectStore('f'));t.oncomplete=()=>{d.close();ok(r.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})}
 async function loadCustom(){for(const k in TYPES)try{const b=await dbDo('readonly',s=>s.get(k));if(b&&!custom[k])custom[k]=await ctx.decodeAudioData(b)}catch{}cancelFuture()}
 
-/* 소리를 못 들어도 알 수 있게 화면을 점멸하고 어떤 종인지 띄움 */
-const flashed=new Set();
-function flash(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
-$('#flash').onanimationend=()=>$('#flash').classList.remove('on');
-function flashBells(v){
- if(!opt.flash||run.pausedAt)return;
- const e=events.filter(e=>e.ring&&e.t<=v&&v<e.t+1500&&!flashed.has(e.key)).at(-1);if(!e)return;
- flashed.add(e.key);flash();
- clearTimeout(capTimer);$('#cap').textContent=`${hm(e.t/MIN)} ${e.label}`;capTimer=setTimeout(()=>$('#cap').textContent='',12000)}
-
 /* ---------- 실행 ---------- */
 let lock;
 async function keepAwake(){if(!run||document.hidden)return;try{if(lock&&!lock.released)return;lock=await navigator.wakeLock.request('screen');if(!run)lock.release()}
@@ -447,9 +430,9 @@ function startRun(mute){
  $('#cap').textContent='';clearTimeout(capTimer);
  const real=val('mode')==='real',now=Date.now();
  run={mode:real?'real':'now',ids:setup.scope,from:setupFrom(),t0:now,v0:real?msDay(new Date(now)):(events[0].t-5000),pausedAt:0,mute};
- lastV=0;store.set('run',run);spoken.clear();flashed.clear();cancelFuture(true);rebuild();keepAwake();scrollTo(0,0);
+ lastV=0;store.set('run',run);spoken.clear();cancelFuture(true);rebuild();keepAwake();scrollTo(0,0);
 }
-function stopRun(){run=null;$('#flash').classList.remove('on');store.set('run',null);cancelFuture(true);hush();lock?.release?.().catch(()=>{});lock=null;
+function stopRun(){run=null;store.set('run',null);cancelFuture(true);hush();lock?.release?.().catch(()=>{});lock=null;
  document.body.classList.remove('hide-left');$('#hideleft').textContent='남은 시간 가리기';focusMode(false);if(document.fullscreenElement)document.exitFullscreen()}
 
 /* ---------- 그리기 ---------- */
@@ -495,7 +478,7 @@ function tick(){
   T('#setupnote',val('mode')==='now'?'시험장 시계가 시작 지점의 시각으로 맞춰지고, 5초 뒤 첫 순서가 시작됩니다.':over?'오늘 시간표의 마지막 시각이 이미 지났습니다. 지금 바로 시작을 고르거나 시간표를 조정하세요.':'기기 시계의 실제 시각에 맞춰 종이 울립니다. 이미 지난 순서는 건너뜁니다.');
   $('#start').disabled=!last||over;document.title='쪼찌타이머';return}
  if(lastV&&v-lastV>5000&&!run.pausedAt){const m=events.filter(e=>e.ring&&e.t>lastV&&e.t<v-1500&&!queue.has(e.key));if(m.length)notice(`화면이 꺼지거나 앱이 멈춘 동안 종 ${m.length}개가 지나갔습니다. 마지막: ${hm(m.at(-1).t/MIN)} ${m.at(-1).label}`)}
- lastV=v;flashBells(v);schedule(v);
+ lastV=v;schedule(v);
  const ni=events.findIndex(e=>e.t>v);markList(ni);
  const cur=periods.find(p=>v>=p.start*MIN&&v<(p.start+p.dur)*MIN),nx=periods.find(p=>p.start*MIN>v),p=cur||nx||periods.at(-1);
  const real=run.mode==='real';
@@ -572,7 +555,6 @@ $('#load').onclick=async()=>{const k=$('#preset').value;if(!await ask('현재 �
  sched=k?structuredClone(presets[k.slice(2)]):default2028();drawCards();changed()};
 $('#save').onclick=async()=>{const n=(await ask('시간표 이름',{value:$('#preset').value.slice(2)||'내 시간표',ok:'저장'}))?.trim();if(!n)return;if(Object.hasOwn(presets,n)&&!await ask(`'${n}'에 덮어쓸까요?`))return;presets[n]=structuredClone(sched);store.set('presets',presets);drawPresets(n)};
 $('#delpreset').onclick=async()=>{const n=$('#preset').value.slice(2);if(!await ask(`저장한 '${n}'을 삭제할까요?`))return;delete presets[n];store.set('presets',presets);drawPresets()};
-$('#flashopt').onchange=e=>{opt.flash=e.target.checked;saveAll();if(opt.flash)flash()};
 $('#cascade').onchange=e=>{opt.cascade=e.target.checked;saveAll()};
 
 /* ---------- 종소리 설정 ---------- */
@@ -625,7 +607,7 @@ $('#theme').onclick=()=>{opt.theme=opt.theme==='dark'?'light':'dark';theme();sav
 
 /* ---------- 처음 열 때 ---------- */
 if(run){const{ev}=build(run.ids,run.from);const l=ev.at(-1),sameDay=new Date(run.t0).toDateString()===new Date().toDateString();if(!l||vnow()>l.t+MIN||(run.mode==='real'&&!sameDay))run=null,store.set('run',null)}
-theme();$('#vol').value=opt.vol;$('#volout').textContent=opt.vol+'%';$('#cascade').checked=opt.cascade;$('#flashopt').checked=opt.flash;
+theme();$('#vol').value=opt.vol;$('#volout').textContent=opt.vol+'%';$('#cascade').checked=opt.cascade;
 saveAll();drawPresets();drawCards();drawSounds();drawVoices();$('#rate').value=String(opt.rate).replace(/^0/,'');rebuild();keepAwake();
 /* 설치형 앱: 오프라인 실행 */
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
